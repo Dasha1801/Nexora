@@ -1,28 +1,11 @@
 import { AppError } from '../../common/errors/app-error.js';
-import { comparePassword, hashPassword } from '../../common/utils/password.js';
+import { hashPassword } from '../../common/utils/password.js';
 import { User } from './user.entity.js';
 import { UsersRepository } from './users.repository.js';
 import { CreateUserInput, UpdateUserInput } from './users.schemas.js';
 
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
-
-  async validateCredentials(
-    login: string,
-    password: string,
-  ): Promise<Omit<User, 'password'> | null> {
-    const user = await this.usersRepository.findByLoginWithPassword(login);
-
-    if (!user) return null;
-
-    const isPasswordValid = await comparePassword(password, user.password);
-
-    if (!isPasswordValid) return null;
-
-    const { password: _, ...userWithoutPassword } = user;
-
-    return userWithoutPassword;
-  }
 
   async findById(id: string): Promise<User | null> {
     return this.usersRepository.findById(id);
