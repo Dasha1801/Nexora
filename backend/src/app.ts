@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { AppError } from './common/errors/app-error.js';
 import { errorMiddleware } from './common/errors/error.middleware.js';
+import usersRoutes from './modules/users/users.routes.js';
 
 const app = express();
 
@@ -20,6 +21,8 @@ app.get('/api/health', (_req, res) => {
     message: 'Server is running',
   });
 });
+
+app.use('/api/users', usersRoutes);
 
 app.use((_req, _res, next) => {
   next(new AppError(404, 'Route not found'));

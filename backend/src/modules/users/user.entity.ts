@@ -20,7 +20,7 @@ export class User {
   @Column({ type: 'varchar', length: 100, unique: true })
   login!: string;
 
-  @Column({ type: 'varchar', length: 32, select: false })
+  @Column({ type: 'varchar', length: 255, select: false })
   password!: string;
 
   @CreateDateColumn({ name: 'created_at' })
