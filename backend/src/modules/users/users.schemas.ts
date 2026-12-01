@@ -8,10 +8,8 @@ export const createUserSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters long')
     .max(32, 'Password must be at most 32 characters long')
-    .regex(
-      /[A-Za-z]/,
-      'Password must contain an uppercase and a lowercase letters',
-    )
+    .regex(/[A-Z]/, 'Password must contain an uppercase letter')
+    .regex(/[a-z]/, 'Password must contain a lowercase letter')
     .regex(/[0-9]/, 'Password must contain a digit')
     .regex(/[^A-Za-z0-9]/, 'Password must contain a special character'),
 });

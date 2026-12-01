@@ -9,11 +9,10 @@ import usersRoutes from './modules/users/users.routes.js';
 
 const app = express();
 
-// Security and common middleware
 app.use(helmet());
 app.use(cors());
-app.use(express.json());
 app.use(pinoHttp());
+app.use(express.json());
 
 app.use('/api/users', usersRoutes);
 app.use('/api/auth', authRoutes);

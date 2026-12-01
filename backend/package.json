@@ -18,7 +18,10 @@
     "typeorm": "tsx ./node_modules/typeorm/cli.js",
     "migration:generate": "npm run typeorm -- migration:generate -d ./src/config/cli-data-source.ts",
     "migration:run": "npm run typeorm -- migration:run -d ./src/config/cli-data-source.ts",
-    "migration:revert": "npm run typeorm -- migration:revert -d ./src/config/cli-data-source.ts"
+    "migration:revert": "npm run typeorm -- migration:revert -d ./src/config/cli-data-source.ts",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
+    "test:watch": "npm test -- --watch",
+    "test:coverage": "npm test -- --coverage"
   },
   "lint-staged": {
     "*.{js,ts}": [
@@ -51,14 +54,19 @@
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.11",
+    "@types/supertest": "^7.2.1",
     "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "husky": "^9.1.7",
+    "jest": "^30.5.2",
     "lint-staged": "^16.4.0",
     "prettier": "^3.10.1",
+    "supertest": "^7.3.2",
+    "ts-jest": "^29.4.15",
     "tsx": "^4.23.15",
     "typeorm-ts-node-esm": "^0.3.20",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
