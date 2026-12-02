@@ -1,15 +1,15 @@
+import { Header } from "@/widgets/header";
 import { Outlet } from "react-router-dom";
 
 export function BasePage() {
+  const user = { firstName: "Ann", lastName: "Ued" };
   return (
     <>
-      <header>Header</header>
+      <Header user={user} />
 
       <main>
-        <Outlet />
+        <Outlet context={{ user }} />
       </main>
-
-      <footer>Footer</footer>
     </>
   );
 }
