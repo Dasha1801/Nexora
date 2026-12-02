@@ -1,5 +1,6 @@
+import { extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
-
+extendZodWithOpenApi(z);
 export const createUserSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
@@ -19,6 +20,17 @@ export const updateUserSchema = createUserSchema
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided',
   });
+
+export const userResponseSchema = z.object({
+  id: z.guid(),
+  firstName: z.string(),
+  lastName: z.string(),
+  login: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const userListResponseSchema = z.array(userResponseSchema);
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
