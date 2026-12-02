@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+
+set -e
+
+if ! git diff --cached --quiet -- backend/; then
+  echo "Running backend pre-commit..."
+  sh backend/.husky/pre-commit
+fi
+
+if ! git diff --cached --quiet -- frontend/; then
+  echo "Running frontend pre-commit..."
+  sh frontend/.husky/pre-commit
+fi
