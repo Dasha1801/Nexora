@@ -6,9 +6,12 @@ import {
   it,
   jest,
 } from '@jest/globals';
+import cookieParser from 'cookie-parser';
 import type { Request, Response } from 'express';
 import express from 'express';
 import request from 'supertest';
+
+import { ACCESS_COOKIE_NAME } from '../../modules/auth/auth.cookies.js';
 
 const verifyAccessTokenMock = jest.fn<(token: string) => { sub: string }>();
 
@@ -46,7 +49,7 @@ const { default: authRoutes } =
 
 const createApp = () => {
   const app = express();
-
+  app.use(cookieParser());
   app.use(express.json());
   app.use('/api/auth', authRoutes);
 
@@ -105,61 +108,31 @@ describe('auth routes', () => {
   });
 
   describe('POST /refresh', () => {
-    it('should call refresh controller with valid data', async () => {
-      const response = await request(createApp())
-        .post('/api/auth/refresh')
-        .send({
-          refreshToken: 'valid-refresh-token',
-        });
+    it('should call refresh controller without refresh token in body', async () => {
+      const response = await request(createApp()).post('/api/auth/refresh');
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ status: 'success' });
       expect(refreshMock).toHaveBeenCalledTimes(1);
     });
-
-    it('should reject an empty refresh token', async () => {
-      const response = await request(createApp())
-        .post('/api/auth/refresh')
-        .send({
-          refreshToken: '',
-        });
-
-      expect(response.status).toBe(400);
-      expect(refreshMock).not.toHaveBeenCalled();
-    });
   });
 
   describe('POST /logout', () => {
-    it('should call logout controller with valid data', async () => {
-      const response = await request(createApp())
-        .post('/api/auth/logout')
-        .send({
-          refreshToken: 'valid-refresh-token',
-        });
+    it('should call logout controller without refresh token in body', async () => {
+      const response = await request(createApp()).post('/api/auth/logout');
 
       expect(response.status).toBe(204);
       expect(logoutMock).toHaveBeenCalledTimes(1);
     });
-
-    it('should reject an empty refresh token', async () => {
-      const response = await request(createApp())
-        .post('/api/auth/logout')
-        .send({
-          refreshToken: '',
-        });
-
-      expect(response.status).toBe(400);
-      expect(logoutMock).not.toHaveBeenCalled();
-    });
   });
 
   describe('GET /me', () => {
-    it('should call me controller with a valid access token', async () => {
+    it('should call me controller with a valid access cookie', async () => {
       verifyAccessTokenMock.mockReturnValue({ sub: 'user-id' });
 
       const response = await request(createApp())
         .get('/api/auth/me')
-        .set('Authorization', 'Bearer valid-access-token');
+        .set('Cookie', `${ACCESS_COOKIE_NAME}=valid-access-token`);
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({
@@ -170,21 +143,21 @@ describe('auth routes', () => {
       expect(meMock).toHaveBeenCalledTimes(1);
     });
 
-    it('should reject a request without access token', async () => {
+    it('should reject a request without access cookie', async () => {
       const response = await request(createApp()).get('/api/auth/me');
 
       expect(response.status).toBe(401);
       expect(meMock).not.toHaveBeenCalled();
     });
 
-    it('should reject an invalid access token', async () => {
+    it('should reject an invalid access cookie', async () => {
       verifyAccessTokenMock.mockImplementation(() => {
         throw new Error('Invalid token');
       });
 
       const response = await request(createApp())
         .get('/api/auth/me')
-        .set('Authorization', 'Bearer invalid-token');
+        .set('Cookie', `${ACCESS_COOKIE_NAME}=invalid-token`);
 
       expect(response.status).toBe(401);
       expect(meMock).not.toHaveBeenCalled();

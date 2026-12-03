@@ -1,20 +1,14 @@
 import type { RequestHandler } from 'express';
 
 import { AppError } from '../../common/errors/app-error.js';
+import { ACCESS_COOKIE_NAME } from './auth.cookies.js';
 import { verifyAccessToken } from './auth.utils.js';
 
 export const authenticate: RequestHandler = (req, res, next) => {
-  const authorization = req.headers.authorization;
+  const token = req.cookies?.[ACCESS_COOKIE_NAME];
 
-  if (!authorization) {
+  if (!token) {
     next(new AppError(401, 'Access token is required'));
-    return;
-  }
-
-  const [scheme, token, ...extra] = authorization.split(' ');
-
-  if (scheme !== 'Bearer' || !token || extra.length > 0) {
-    next(new AppError(401, 'Invalid authorization header'));
     return;
   }
 

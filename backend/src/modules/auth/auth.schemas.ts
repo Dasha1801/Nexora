@@ -1,5 +1,6 @@
 import { extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
+
 import { userResponseSchema } from '../users/users.schemas.js';
 
 extendZodWithOpenApi(z);
@@ -9,15 +10,6 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-export const refreshTokenSchema = z.object({
-  refreshToken: z.string().min(1),
-});
-
-export const tokenPairSchema = z.object({
-  accessToken: z.string(),
-  refreshToken: z.string(),
-});
-
-export const loginResponseSchema = tokenPairSchema.extend({
+export const loginResponseSchema = z.object({
   user: userResponseSchema,
 });

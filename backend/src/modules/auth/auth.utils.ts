@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 
+import { createHash, randomUUID } from 'node:crypto';
 import { env } from '../../config/env.js';
-import { randomUUID, createHash } from 'crypto';
 
 interface AccessTokenPayload {
   sub: string;

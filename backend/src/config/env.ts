@@ -19,6 +19,8 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32),
   JWT_ACCESS_EXPIRES_IN: z.coerce.number().int().positive().default(900),
   JWT_REFRESH_EXPIRES_IN: z.coerce.number().int().positive().default(604800),
+
+  FRONTEND_URL: z.url().default('http://localhost:5173'),
 });
 
 export const env = envSchema.parse(process.env);

@@ -1,9 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  loginSchema,
-  refreshTokenSchema,
-} from '../../modules/auth/auth.schemas.js';
+import { loginSchema } from '../../modules/auth/auth.schemas.js';
 
 describe('loginSchema', () => {
   it('should accept valid login data', () => {
@@ -76,30 +73,6 @@ describe('loginSchema', () => {
     const result = loginSchema.safeParse({
       login: 'testuser',
     });
-
-    expect(result.success).toBe(false);
-  });
-});
-
-describe('refreshTokenSchema', () => {
-  it('should accept valid refresh token', () => {
-    const result = refreshTokenSchema.safeParse({
-      refreshToken: 'valid-refresh-token',
-    });
-
-    expect(result.success).toBe(true);
-  });
-
-  it('should reject empty refresh token', () => {
-    const result = refreshTokenSchema.safeParse({
-      refreshToken: '',
-    });
-
-    expect(result.success).toBe(false);
-  });
-
-  it('should reject missing refresh token', () => {
-    const result = refreshTokenSchema.safeParse({});
 
     expect(result.success).toBe(false);
   });

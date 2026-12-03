@@ -1,8 +1,6 @@
 import {
   loginResponseSchema,
   loginSchema,
-  refreshTokenSchema,
-  tokenPairSchema,
 } from '../modules/auth/auth.schemas.js';
 
 import {
@@ -21,29 +19,14 @@ import {
 import { z } from 'zod';
 
 extendZodWithOpenApi(z);
+
 export const registry = new OpenAPIRegistry();
-
-// ============================================
-// Security
-// ============================================
-
-registry.registerComponent('securitySchemes', 'bearerAuth', {
-  type: 'http',
-  scheme: 'bearer',
-  bearerFormat: 'JWT',
-  description: 'Enter your access token',
-});
 
 // ============================================
 // Schemas
 // ============================================
 
 const LoginRequest = registry.register('LoginRequest', loginSchema);
-
-const RefreshTokenRequest = registry.register(
-  'RefreshTokenRequest',
-  refreshTokenSchema,
-);
 
 const CreateUserRequest = registry.register(
   'CreateUserRequest',
@@ -58,8 +41,6 @@ const UpdateUserRequest = registry.register(
 const UserResponse = registry.register('User', userResponseSchema);
 
 const UserListResponse = registry.register('UserList', userListResponseSchema);
-
-const TokenPairResponse = registry.register('TokenPair', tokenPairSchema);
 
 const LoginResponse = registry.register('LoginResponse', loginResponseSchema);
 
@@ -87,11 +68,10 @@ const SuccessLoginResponse = registry.register(
   }),
 );
 
-const SuccessTokenResponse = registry.register(
-  'SuccessTokenResponse',
+const SuccessResponse = registry.register(
+  'SuccessResponse',
   z.object({
     status: z.literal('success'),
-    data: TokenPairResponse,
   }),
 );
 
@@ -162,7 +142,7 @@ registry.registerPath({
   path: '/auth/login',
   tags: ['Auth'],
   summary: 'Login',
-  description: 'Authenticate user and receive JWT tokens',
+  description: 'Authenticate user and set access and refresh HttpOnly cookies',
 
   request: {
     body: {
@@ -176,7 +156,15 @@ registry.registerPath({
 
   responses: {
     200: {
-      description: 'Successful login',
+      description: 'Successful login. Authentication cookies are set.',
+      headers: {
+        'Set-Cookie': {
+          description: 'HttpOnly access and refresh cookies',
+          schema: {
+            type: 'string',
+          },
+        },
+      },
       content: {
         'application/json': {
           schema: SuccessLoginResponse,
@@ -194,24 +182,23 @@ registry.registerPath({
   path: '/auth/refresh',
   tags: ['Auth'],
   summary: 'Refresh tokens',
-  description: 'Refresh access and refresh tokens',
-
-  request: {
-    body: {
-      content: {
-        'application/json': {
-          schema: RefreshTokenRequest,
-        },
-      },
-    },
-  },
+  description:
+    'Refresh access and refresh cookies using the refresh token cookie',
 
   responses: {
     200: {
-      description: 'Tokens refreshed',
+      description: 'Tokens refreshed. New authentication cookies are set.',
+      headers: {
+        'Set-Cookie': {
+          description: 'Updated HttpOnly access and refresh cookies',
+          schema: {
+            type: 'string',
+          },
+        },
+      },
       content: {
         'application/json': {
-          schema: SuccessTokenResponse,
+          schema: SuccessResponse,
         },
       },
     },
@@ -226,21 +213,20 @@ registry.registerPath({
   path: '/auth/logout',
   tags: ['Auth'],
   summary: 'Logout',
-  description: 'Revoke refresh token',
-
-  request: {
-    body: {
-      content: {
-        'application/json': {
-          schema: RefreshTokenRequest,
-        },
-      },
-    },
-  },
+  description: 'Revoke refresh token and clear authentication cookies',
 
   responses: {
     204: {
-      description: 'Successfully logged out',
+      description:
+        'Successfully logged out. Authentication cookies are cleared.',
+      headers: {
+        'Set-Cookie': {
+          description: 'Cleared access and refresh cookies',
+          schema: {
+            type: 'string',
+          },
+        },
+      },
     },
     ...errorResponses,
   },
@@ -253,9 +239,8 @@ registry.registerPath({
   path: '/auth/me',
   tags: ['Auth'],
   summary: 'Get current user',
-  description: 'Get information about authenticated user',
-
-  security: [{ bearerAuth: [] }],
+  description:
+    'Get information about the authenticated user using the access cookie',
 
   responses: {
     200: {

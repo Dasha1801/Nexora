@@ -8,6 +8,8 @@ import {
 } from '@jest/globals';
 import type { Request, Response } from 'express';
 
+import { ACCESS_COOKIE_NAME } from '../../modules/auth/auth.cookies.js';
+
 const verifyAccessTokenMock = jest.fn<(token: string) => { sub: string }>();
 
 jest.unstable_mockModule('../../modules/auth/auth.utils.js', () => ({
@@ -17,14 +19,14 @@ jest.unstable_mockModule('../../modules/auth/auth.utils.js', () => ({
 const { authenticate } = await import('../../modules/auth/auth.middleware.js');
 const { AppError } = await import('../../common/errors/app-error.js');
 
-const createMocks = (authorization?: string) => {
+const createMocks = (token?: string) => {
   const req = {
-    headers: authorization === undefined ? {} : { authorization },
-  } as Request;
+    cookies: token === undefined ? {} : { [ACCESS_COOKIE_NAME]: token },
+  } as unknown as Request;
 
   const res = {
     locals: {},
-  } as Response;
+  } as unknown as Response;
 
   const next = jest.fn((_error?: unknown): void => {});
 
@@ -40,7 +42,7 @@ describe('authenticate middleware', () => {
     jest.clearAllMocks();
   });
 
-  it('should return an error when authorization header is missing', () => {
+  it('should return an error when access cookie is missing', () => {
     const { req, res, next } = createMocks();
 
     authenticate(req, res, next);
@@ -55,34 +57,10 @@ describe('authenticate middleware', () => {
     expect(verifyAccessTokenMock).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['Basic token', 'Basic token'],
-    ['Bearer without token', 'Bearer'],
-    ['Bearer with extra parts', 'Bearer token extra'],
-    ['Bearer with empty token', 'Bearer  '],
-    ['lowercase bearer scheme', 'bearer token'],
-  ])(
-    'should reject invalid authorization header: %s',
-    (_description, authorization) => {
-      const { req, res, next } = createMocks(authorization);
-
-      authenticate(req, res, next);
-
-      expect(next).toHaveBeenCalledTimes(1);
-      expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: 'Invalid authorization header',
-        }),
-      );
-      expect(next.mock.calls[0][0]).toBeInstanceOf(AppError);
-      expect(verifyAccessTokenMock).not.toHaveBeenCalled();
-    },
-  );
-
-  it('should authenticate a user with a valid access token', () => {
+  it('should authenticate a user with a valid access cookie', () => {
     verifyAccessTokenMock.mockReturnValue({ sub: 'user-id' });
 
-    const { req, res, next } = createMocks('Bearer valid-token');
+    const { req, res, next } = createMocks('valid-token');
 
     authenticate(req, res, next);
 
@@ -95,7 +73,7 @@ describe('authenticate middleware', () => {
   it('should reject an access token with an empty subject', () => {
     verifyAccessTokenMock.mockReturnValue({ sub: '' });
 
-    const { req, res, next } = createMocks('Bearer valid-token');
+    const { req, res, next } = createMocks('valid-token');
 
     authenticate(req, res, next);
 
@@ -114,7 +92,7 @@ describe('authenticate middleware', () => {
       sub: 123,
     } as unknown as { sub: string });
 
-    const { req, res, next } = createMocks('Bearer valid-token');
+    const { req, res, next } = createMocks('valid-token');
 
     authenticate(req, res, next);
 
@@ -133,7 +111,7 @@ describe('authenticate middleware', () => {
       throw new Error('Invalid token');
     });
 
-    const { req, res, next } = createMocks('Bearer invalid-token');
+    const { req, res, next } = createMocks('invalid-token');
 
     authenticate(req, res, next);
 

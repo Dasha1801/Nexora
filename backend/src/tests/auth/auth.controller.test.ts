@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { Request, Response } from 'express';
 
-import type { AuthService } from '../../modules/auth/auth.service.js';
+import { env } from '../../config/env.js';
 import { AuthController } from '../../modules/auth/auth.controller.js';
+import {
+  ACCESS_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  accessCookieOptions,
+  refreshCookieOptions,
+} from '../../modules/auth/auth.cookies.js';
+import type { AuthService } from '../../modules/auth/auth.service.js';
 
 describe('AuthController', () => {
   let authController: AuthController;
@@ -50,12 +57,16 @@ describe('AuthController', () => {
       status: jest.fn(),
       json: jest.fn(),
       send: jest.fn(),
+      cookie: jest.fn(),
+      clearCookie: jest.fn(),
       locals: {},
     };
 
     res.status.mockReturnValue(res);
     res.json.mockReturnValue(res);
     res.send.mockReturnValue(res);
+    res.cookie.mockReturnValue(res);
+    res.clearCookie.mockReturnValue(res);
 
     return res as unknown as Response;
   };
@@ -74,7 +85,7 @@ describe('AuthController', () => {
   });
 
   describe('login', () => {
-    it('should login user and return tokens with user data', async () => {
+    it('should login user, set auth cookies and return user data', async () => {
       const req = {
         body: {
           login: 'testuser',
@@ -91,22 +102,44 @@ describe('AuthController', () => {
         'Test1234!',
       );
 
+      expect(res.cookie).toHaveBeenNthCalledWith(
+        1,
+        ACCESS_COOKIE_NAME,
+        mockLoginResult.accessToken,
+        {
+          ...accessCookieOptions,
+          maxAge: env.JWT_ACCESS_EXPIRES_IN * 1000,
+        },
+      );
+
+      expect(res.cookie).toHaveBeenNthCalledWith(
+        2,
+        REFRESH_COOKIE_NAME,
+        mockLoginResult.refreshToken,
+        {
+          ...refreshCookieOptions,
+          maxAge: env.JWT_REFRESH_EXPIRES_IN * 1000,
+        },
+      );
+
       expect(res.status).toHaveBeenCalledWith(200);
 
       expect(res.json).toHaveBeenCalledWith({
         status: 'success',
-        data: mockLoginResult,
+        data: {
+          user: mockLoginResult.user,
+        },
       });
     });
   });
 
   describe('refresh', () => {
-    it('should refresh tokens and return them', async () => {
+    it('should refresh tokens using refresh cookie', async () => {
       const req = {
-        body: {
-          refreshToken: 'refresh-token',
+        cookies: {
+          [REFRESH_COOKIE_NAME]: 'refresh-token',
         },
-      } as Request;
+      } as unknown as Request;
 
       const res = createMockResponse();
 
@@ -114,22 +147,38 @@ describe('AuthController', () => {
 
       expect(authServiceMock.refresh).toHaveBeenCalledWith('refresh-token');
 
+      expect(res.cookie).toHaveBeenCalledTimes(2);
+
       expect(res.status).toHaveBeenCalledWith(200);
 
       expect(res.json).toHaveBeenCalledWith({
         status: 'success',
-        data: mockTokens,
       });
+    });
+
+    it('should clear cookies when refresh cookie is missing', async () => {
+      const req = {
+        cookies: {},
+      } as Request;
+
+      const res = createMockResponse();
+
+      await expect(authController.refresh(req, res)).rejects.toThrow(
+        'Refresh token is required',
+      );
+
+      expect(authServiceMock.refresh).not.toHaveBeenCalled();
+      expect(res.clearCookie).toHaveBeenCalledTimes(2);
     });
   });
 
   describe('logout', () => {
-    it('should logout user and return 204 status', async () => {
+    it('should logout user, clear cookies and return 204 status', async () => {
       const req = {
-        body: {
-          refreshToken: 'refresh-token',
+        cookies: {
+          [REFRESH_COOKIE_NAME]: 'refresh-token',
         },
-      } as Request;
+      } as unknown as Request;
 
       const res = createMockResponse();
 
@@ -137,9 +186,35 @@ describe('AuthController', () => {
 
       expect(authServiceMock.logout).toHaveBeenCalledWith('refresh-token');
 
+      expect(res.clearCookie).toHaveBeenNthCalledWith(
+        1,
+        ACCESS_COOKIE_NAME,
+        accessCookieOptions,
+      );
+
+      expect(res.clearCookie).toHaveBeenNthCalledWith(
+        2,
+        REFRESH_COOKIE_NAME,
+        refreshCookieOptions,
+      );
+
       expect(res.status).toHaveBeenCalledWith(204);
       expect(res.send).toHaveBeenCalledTimes(1);
       expect(res.json).not.toHaveBeenCalled();
+    });
+
+    it('should clear cookies even when refresh cookie is missing', async () => {
+      const req = {
+        cookies: {},
+      } as Request;
+
+      const res = createMockResponse();
+
+      await authController.logout(req, res);
+
+      expect(authServiceMock.logout).not.toHaveBeenCalled();
+      expect(res.clearCookie).toHaveBeenCalledTimes(2);
+      expect(res.status).toHaveBeenCalledWith(204);
     });
   });
 

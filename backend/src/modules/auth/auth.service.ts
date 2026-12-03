@@ -29,8 +29,7 @@ export class AuthService {
       return null;
     }
 
-    const { password: passwordHash, ...userWithoutPassword } = user;
-    void passwordHash;
+    const { password: _, ...userWithoutPassword } = user;
 
     return userWithoutPassword;
   }
