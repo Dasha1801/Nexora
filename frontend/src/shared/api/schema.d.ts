@@ -15,7 +15,7 @@ export interface paths {
     put?: never;
     /**
      * Login
-     * @description Authenticate user and receive JWT tokens
+     * @description Authenticate user and set access and refresh HttpOnly cookies
      */
     post: {
       parameters: {
@@ -30,9 +30,11 @@ export interface paths {
         };
       };
       responses: {
-        /** @description Successful login */
+        /** @description Successful login. Authentication cookies are set. */
         200: {
           headers: {
+            /** @description HttpOnly access and refresh cookies */
+            "Set-Cookie"?: string;
             [name: string]: unknown;
           };
           content: {
@@ -103,7 +105,7 @@ export interface paths {
     put?: never;
     /**
      * Refresh tokens
-     * @description Refresh access and refresh tokens
+     * @description Refresh access and refresh cookies using the refresh token cookie
      */
     post: {
       parameters: {
@@ -112,19 +114,17 @@ export interface paths {
         path?: never;
         cookie?: never;
       };
-      requestBody?: {
-        content: {
-          "application/json": components["schemas"]["RefreshTokenRequest"];
-        };
-      };
+      requestBody?: never;
       responses: {
-        /** @description Tokens refreshed */
+        /** @description Tokens refreshed. New authentication cookies are set. */
         200: {
           headers: {
+            /** @description Updated HttpOnly access and refresh cookies */
+            "Set-Cookie"?: string;
             [name: string]: unknown;
           };
           content: {
-            "application/json": components["schemas"]["SuccessTokenResponse"];
+            "application/json": components["schemas"]["SuccessResponse"];
           };
         };
         /** @description Bad request */
@@ -191,7 +191,7 @@ export interface paths {
     put?: never;
     /**
      * Logout
-     * @description Revoke refresh token
+     * @description Revoke refresh token and clear authentication cookies
      */
     post: {
       parameters: {
@@ -200,15 +200,13 @@ export interface paths {
         path?: never;
         cookie?: never;
       };
-      requestBody?: {
-        content: {
-          "application/json": components["schemas"]["RefreshTokenRequest"];
-        };
-      };
+      requestBody?: never;
       responses: {
-        /** @description Successfully logged out */
+        /** @description Successfully logged out. Authentication cookies are cleared. */
         204: {
           headers: {
+            /** @description Cleared access and refresh cookies */
+            "Set-Cookie"?: string;
             [name: string]: unknown;
           };
           content?: never;
@@ -275,7 +273,7 @@ export interface paths {
     };
     /**
      * Get current user
-     * @description Get information about authenticated user
+     * @description Get information about the authenticated user using the access cookie
      */
     get: {
       parameters: {
@@ -626,9 +624,6 @@ export interface components {
       login: string;
       password: string;
     };
-    RefreshTokenRequest: {
-      refreshToken: string;
-    };
     CreateUserRequest: {
       firstName: string;
       lastName: string;
@@ -663,13 +658,7 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     }[];
-    TokenPair: {
-      accessToken: string;
-      refreshToken: string;
-    };
     LoginResponse: {
-      accessToken: string;
-      refreshToken: string;
       user: {
         /** Format: uuid */
         id: string;
@@ -697,10 +686,9 @@ export interface components {
       status: "success";
       data: components["schemas"]["LoginResponse"];
     };
-    SuccessTokenResponse: {
+    SuccessResponse: {
       /** @enum {string} */
       status: "success";
-      data: components["schemas"]["TokenPair"];
     };
     ErrorResponse: {
       /** @enum {string} */

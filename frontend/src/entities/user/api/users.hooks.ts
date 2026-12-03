@@ -1,12 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import {
-  createUser,
-  deleteUser,
-  getUserById,
-  getUsers,
-  updateUser,
-} from "./users.api";
+import { createUser, deleteUser, updateUser } from "./users.api";
 
 import type { paths } from "../../../shared/api/schema";
 
@@ -17,20 +11,6 @@ type CreateUserBody = NonNullable<
 type UpdateUserBody = NonNullable<
   paths["/users/{userId}"]["put"]["requestBody"]
 >["content"]["application/json"];
-
-export const useUsersQuery = () =>
-  useQuery({
-    queryKey: ["users"],
-    queryFn: getUsers,
-  });
-
-export const useUserQuery = (id: string) =>
-  useQuery({
-    queryKey: ["users", id],
-    queryFn: () => getUserById(id),
-    enabled: Boolean(id),
-  });
-
 export const useCreateUserMutation = () => {
   const queryClient = useQueryClient();
 

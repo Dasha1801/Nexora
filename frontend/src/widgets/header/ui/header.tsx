@@ -13,8 +13,11 @@ import type { SubmitEvent } from "react";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+import { useLogoutMutation } from "@/features/auth/api/auth.hooks";
+import { AuthPopup } from "@/features/auth/components/auth-popup/auth-popup";
 import { Button } from "@/shared/ui/button/button";
 import { Dropdown } from "@/shared/ui/dropdown/dropdown";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 
 export type HeaderUser = {
@@ -24,6 +27,7 @@ export type HeaderUser = {
 
 type HeaderProps = {
   user: HeaderUser | null;
+  isAuthLoading: boolean;
 };
 
 type HeaderPopup = "login" | "create" | null;
@@ -32,7 +36,10 @@ function getInitials(user: HeaderUser) {
   return `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
 }
 
-export function Header({ user }: HeaderProps) {
+export function Header({ user, isAuthLoading }: HeaderProps) {
+  const queryClient = useQueryClient();
+  const logoutMutation = useLogoutMutation();
+
   const [query, setQuery] = useState(
     () => new URLSearchParams(window.location.search).get("q") ?? "",
   );
@@ -66,6 +73,14 @@ export function Header({ user }: HeaderProps) {
         { replace: true },
       );
     }
+  }
+
+  function handleLogout() {
+    logoutMutation.mutate(undefined, {
+      onSuccess: () => {
+        queryClient.setQueryData(["auth", "me"], null);
+      },
+    });
   }
 
   return (
@@ -134,7 +149,9 @@ export function Header({ user }: HeaderProps) {
             ref={actionsRef}
             className="relative flex shrink-0 items-center gap-1.5"
           >
-            {!user ? (
+            {isAuthLoading ? (
+              <div className="h-10 w-24 animate-pulse rounded-xl bg-muted" />
+            ) : !user ? (
               <Button
                 onClick={() => setPopup("login")}
                 className="h-10 gap-2 rounded-xl bg-amber-400 px-4 text-slate-950 hover:bg-amber-500"
@@ -230,7 +247,7 @@ export function Header({ user }: HeaderProps) {
                           type="button"
                           variant="ghost"
                           className="h-9 w-full justify-start gap-2 rounded-lg px-3 font-normal"
-                          onClick={() => undefined}
+                          onClick={handleLogout}
                         >
                           <LogOut className="size-4" />
                           Выйти
@@ -245,7 +262,9 @@ export function Header({ user }: HeaderProps) {
         </div>
       </header>
 
-      {popup && (
+      {popup === "login" && <AuthPopup onClose={() => setPopup(null)} />}
+
+      {popup === "create" && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
@@ -257,22 +276,20 @@ export function Header({ user }: HeaderProps) {
           <section
             role="dialog"
             aria-modal="true"
-            aria-labelledby="header-popup-title"
+            aria-labelledby="create-popup-title"
             className="w-full max-w-md rounded-2xl border bg-background p-6 shadow-2xl"
           >
             <div className="mb-5 flex items-start justify-between">
               <div>
                 <h2
-                  id="header-popup-title"
+                  id="create-popup-title"
                   className="text-xl font-semibold tracking-tight"
                 >
-                  {popup === "login" ? "Вход в Nexora" : "Создать"}
+                  Создать
                 </h2>
 
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {popup === "login"
-                    ? "Войди в аккаунт, чтобы продолжить."
-                    : "Начни создавать что-то новое в Nexora."}
+                  Начни создавать что-то новое в Nexora.
                 </p>
               </div>
 
@@ -286,26 +303,15 @@ export function Header({ user }: HeaderProps) {
               </button>
             </div>
 
-            {popup === "login" ? (
-              <Button
-                asChild
-                className="h-10 w-full rounded-xl bg-amber-400 text-slate-950 hover:bg-amber-500"
-              >
-                <Link to="/login" onClick={() => setPopup(null)}>
-                  Перейти ко входу
-                </Link>
-              </Button>
-            ) : (
-              <div className="rounded-xl border border-dashed p-5 text-center">
-                <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-xl bg-amber-400 text-slate-950">
-                  <Plus className="size-5" />
-                </div>
-
-                <p className="text-sm text-muted-foreground">
-                  Здесь разместим форму создания доски.
-                </p>
+            <div className="rounded-xl border border-dashed p-5 text-center">
+              <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-xl bg-amber-400 text-slate-950">
+                <Plus className="size-5" />
               </div>
-            )}
+
+              <p className="text-sm text-muted-foreground">
+                Здесь разместим форму создания доски.
+              </p>
+            </div>
           </section>
         </div>
       )}

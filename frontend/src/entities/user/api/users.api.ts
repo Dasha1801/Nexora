@@ -18,24 +18,6 @@ export const createUser = async (data: CreateUserBody) => {
   return response;
 };
 
-export const getUsers = async () => {
-  const { data, error } = await apiClient.GET("/users");
-
-  if (error) throw error;
-  return data;
-};
-
-export const getUserById = async (id: string) => {
-  const { data, error } = await apiClient.GET("/users/{id}", {
-    params: {
-      path: { id },
-    },
-  });
-
-  if (error) throw error;
-  return data;
-};
-
 export const updateUser = async (userId: string, data: UpdateUserBody) => {
   const { data: response, error } = await apiClient.PUT("/users/{userId}", {
     params: {
